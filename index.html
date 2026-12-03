@@ -83,7 +83,17 @@ main { max-width: 1450px; margin: auto; padding: 14px; }
   margin: 12px 0 3px;
 }
 
-#cookieRate { color: #e9c99b; margin-bottom: 12px; }
+#cookieRate {
+  color: #e9c99b;
+  margin-bottom: 8px;
+}
+
+#offlineStatus {
+  color: #ffe1a1;
+  font-size: 14px;
+  min-height: 20px;
+  margin: 4px 0 10px;
+}
 
 #bigCookie {
   font-size: clamp(125px, 21vw, 190px);
@@ -203,7 +213,6 @@ button:disabled {
 }
 
 .item button { width: 100%; margin-top: 7px; }
-
 .item button:disabled { filter: grayscale(.5); }
 
 .floater {
@@ -274,6 +283,7 @@ button:disabled {
     <h2>Your Cookie Factory</h2>
     <div id="cookieCount">0 Cookies</div>
     <div id="cookieRate">Earn cookies by clicking!</div>
+    <div id="offlineStatus" aria-live="polite"></div>
 
     <div class="cookie-stage">
       <div id="bigCookie" title="Click to bake cookies">🍪</div>
@@ -351,55 +361,13 @@ const buildings = [
 ];
 
 const upgrades = [
-  {
-    name: "Better Fingers",
-    description: "Double your clicking power.",
-    cost: 250,
-    bought: false,
-    effect: () => clickPower *= 2
-  },
-  {
-    name: "Grandma Training",
-    description: "Double Grandma production.",
-    cost: 1000,
-    bought: false,
-    effect: () => buildings[1].cps *= 2
-  },
-  {
-    name: "Faster Farming",
-    description: "Double Farm production.",
-    cost: 5000,
-    bought: false,
-    effect: () => buildings[2].cps *= 2
-  },
-  {
-    name: "Factory Expansion",
-    description: "Double Factory production.",
-    cost: 25000,
-    bought: false,
-    effect: () => buildings[4].cps *= 2
-  },
-  {
-    name: "Mega Clicking",
-    description: "Triple your clicking power.",
-    cost: 500000,
-    bought: false,
-    effect: () => clickPower *= 3
-  },
-  {
-    name: "Cookie Technology",
-    description: "Double all building production.",
-    cost: 2000000,
-    bought: false,
-    effect: () => buildings.forEach(b => b.cps *= 2)
-  },
-  {
-    name: "Intergalactic Baking",
-    description: "Double all building production again.",
-    cost: 20000000,
-    bought: false,
-    effect: () => buildings.forEach(b => b.cps *= 2)
-  }
+  { name: "Better Fingers", description: "Double your clicking power.", cost: 250, bought: false, effect: () => clickPower *= 2 },
+  { name: "Grandma Training", description: "Double Grandma production.", cost: 1000, bought: false, effect: () => buildings[1].cps *= 2 },
+  { name: "Faster Farming", description: "Double Farm production.", cost: 5000, bought: false, effect: () => buildings[2].cps *= 2 },
+  { name: "Factory Expansion", description: "Double Factory production.", cost: 25000, bought: false, effect: () => buildings[4].cps *= 2 },
+  { name: "Mega Clicking", description: "Triple your clicking power.", cost: 500000, bought: false, effect: () => clickPower *= 3 },
+  { name: "Cookie Technology", description: "Double all building production.", cost: 2000000, bought: false, effect: () => buildings.forEach(b => b.cps *= 2) },
+  { name: "Intergalactic Baking", description: "Double all building production again.", cost: 20000000, bought: false, effect: () => buildings.forEach(b => b.cps *= 2) }
 ];
 
 const achievements = [
@@ -536,10 +504,8 @@ function renderAchievements() {
   achievements.forEach(a => {
     const unlocked = a.check();
     const div = document.createElement("div");
-
     div.className = "achievement " + (unlocked ? "unlocked" : "");
     div.textContent = (unlocked ? "🏅 " : "🔒 ") + a.name + " — " + a.description;
-
     container.appendChild(div);
   });
 }
@@ -554,11 +520,9 @@ function renderCursorHands() {
 
     for (let i = 0; i < visibleCount; i++) {
       const hand = document.createElement("span");
-
       hand.className = "cursor-hand";
       hand.textContent = "👆";
       hand.style.setProperty("--delay", (i * 0.09) + "s");
-
       container.appendChild(hand);
     }
   }
@@ -582,8 +546,7 @@ function update() {
   document.getElementById("clickPower").textContent = format(clickPower);
   document.getElementById("cookieRate").textContent = format(getCPS()) + " cookies per second";
   document.getElementById("clicks").textContent = format(clicks);
-  document.getElementById("buildingCount").textContent =
-    buildings.reduce((a,b) => a+b.count, 0);
+  document.getElementById("buildingCount").textContent = buildings.reduce((a,b) => a+b.count, 0);
   document.getElementById("lifetime").textContent = format(totalCookies);
 
   renderBuildings();
@@ -591,14 +554,15 @@ function update() {
   renderAchievements();
   renderCursorHands();
 
-  const clickButton = document.querySelector(".cookie-buttons button:nth-child(2)");
-
-  clickButton.textContent = "⬆️ Upgrade Click (" + format(clickUpgradeCost) + ")";
-  clickButton.disabled = cookies < clickUpgradeCost;
+  document.querySelector(".cookie-buttons button:nth-child(2)").textContent =
+    "⬆️ Upgrade Click (" + format(clickUpgradeCost) + ")";
+  document.querySelector(".cookie-buttons button:nth-child(2)").disabled =
+    cookies < clickUpgradeCost;
 }
 
 function saveGame() {
   const data = {
+    lastSavedAt: Date.now(),
     cookies,
     totalCookies,
     clicks,
@@ -613,11 +577,13 @@ function saveGame() {
 
 function loadGame() {
   const saved = localStorage.getItem("cookieEmpireSave");
-
   if (!saved) return;
 
   try {
     const data = JSON.parse(saved);
+    const now = Date.now();
+    const lastSavedAt = Number(data.lastSavedAt) || now;
+    const elapsedSeconds = Math.max(0, Math.min((now - lastSavedAt) / 1000, 24 * 60 * 60));
 
     cookies = data.cookies ?? 0;
     totalCookies = data.totalCookies ?? 0;
@@ -641,6 +607,21 @@ function loadGame() {
         }
       });
     }
+
+    const offlineEarnings = getCPS() * elapsedSeconds;
+
+    if (offlineEarnings > 0) {
+      cookies += offlineEarnings;
+      totalCookies += offlineEarnings;
+
+      const hours = Math.floor(elapsedSeconds / 3600);
+      const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+      let awayText = hours > 0 ? hours + "h " : "";
+      awayText += minutes + "m";
+
+      document.getElementById("offlineStatus").textContent =
+        "🌙 While you were away (" + awayText + "): +" + format(offlineEarnings) + " cookies!";
+    }
   } catch (error) {
     console.error("Could not load save:", error);
   }
@@ -648,7 +629,6 @@ function loadGame() {
 
 function resetGame() {
   if (!confirm("Are you sure? This will erase your saved Cookie Empire game.")) return;
-
   localStorage.removeItem("cookieEmpireSave");
   location.reload();
 }
@@ -663,14 +643,12 @@ function submitScore() {
 
   localStorage.setItem("cookieEmpireScores", JSON.stringify(scores));
   renderLeaderboard();
-
   document.getElementById("scoreStatus").textContent = "Score submitted!";
 }
 
 function renderLeaderboard() {
   const scores = JSON.parse(localStorage.getItem("cookieEmpireScores") || "[]");
   const list = document.getElementById("leaderboard");
-
   list.innerHTML = "";
 
   if (!scores.length) {
@@ -688,8 +666,9 @@ function renderLeaderboard() {
 loadGame();
 renderLeaderboard();
 update();
+saveGame();
 
-// Earn cookies automatically.
+// Generate cookies automatically while the game is open.
 setInterval(() => {
   const amount = getCPS() / 10;
   if (amount > 0) earn(amount);
