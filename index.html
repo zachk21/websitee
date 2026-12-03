@@ -122,8 +122,10 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
   <section class="bottom-grid">
     <div class="panel">
       <h2>🏆 Leaderboard</h2>
-      <input id="playerName" maxlength="18" placeholder="Your name" style="width:100%;padding:10px;border-radius:8px;border:0;margin-bottom:8px">
+      <input id="playerName" maxlength="18" placeholder="Your name"
+        style="width:100%;padding:10px;border-radius:8px;border:0;margin-bottom:8px">
       <button style="width:100%" onclick="submitScore()">Submit Score</button>
+      <div id="scoreStatus" class="small-note" aria-live="polite"></div>
       <ol id="leaderboard"></ol>
       <div class="small-note">Scores are saved on this browser only.</div>
     </div>
@@ -138,6 +140,7 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
       <div class="item">🍪 Click the big cookie to earn cookies.</div>
       <div class="item">👆 Buy Cursors to earn cookies automatically and see tiny fingers tap your cookie.</div>
       <div class="item">⭐ Special upgrades improve your production.</div>
+      <div class="item">🌌 Keep baking to unlock powerful new buildings.</div>
     </div>
   </section>
 </main>
@@ -158,11 +161,24 @@ const buildings = [
   { name: "Bank", icon: "🏦", base: 50000, cps: 300, count: 0 },
   { name: "Temple", icon: "🏛️", base: 250000, cps: 1200, count: 0 },
   { name: "Wizard Tower", icon: "🧙", base: 1000000, cps: 5000, count: 0 },
-  { name: "Cookie Planet", icon: "🪐", base: 10000000, cps: 25000, count: 0 }
+  { name: "Cookie Planet", icon: "🪐", base: 10000000, cps: 25000, count: 0 },
+
+  { name: "Cookie Portal", icon: "🌀", base: 1000000000, cps: 150000, count: 0, unlock: () => totalCookies >= 1000000000, description: "A portal to a dimension made entirely of cookies." },
+  { name: "Time Machine", icon: "⏳", base: 50000000000, cps: 900000, count: 0, unlock: () => totalCookies >= 50000000000, description: "Bakes cookies yesterday, today, and tomorrow." },
+  { name: "Antimatter Condenser", icon: "⚛️", base: 2500000000000, cps: 6000000, count: 0, unlock: () => totalCookies >= 2500000000000, description: "Turns antimatter into impossibly rich cookie dough." },
+  { name: "Prism", icon: "💎", base: 125000000000000, cps: 40000000, count: 0, unlock: () => totalCookies >= 125000000000000, description: "Refracts light into pure cookie energy." },
+  { name: "Chancemaker", icon: "🎰", base: 6250000000000000, cps: 250000000, count: 0, unlock: () => totalCookies >= 6250000000000000, description: "Makes luck itself bake cookies." },
+  { name: "Fractal Engine", icon: "🔷", base: 312500000000000000, cps: 1600000000, count: 0, unlock: () => totalCookies >= 312500000000000000, description: "Builds smaller cookie factories inside itself." },
+  { name: "JavaScript Console", icon: "💻", base: 15625000000000000000, cps: 10000000000, count: 0, unlock: () => totalCookies >= 15625000000000000000, description: "Compiles cookie code into real cookies." },
+  { name: "Idleverse", icon: "🌌", base: 781250000000000000000, cps: 65000000000, count: 0, unlock: () => totalCookies >= 781250000000000000000, description: "Borrows production from countless other cookie games." },
+  { name: "Cortex Baker", icon: "🧠", base: 39062500000000000000000, cps: 425000000000, count: 0, unlock: () => totalCookies >= 39062500000000000000000, description: "A supercomputer that dreams up new cookies." },
+  { name: "Cookie Dragon", icon: "🐉", base: 1953125000000000000000000, cps: 2800000000000, count: 0, unlock: () => totalCookies >= 1953125000000000000000000, description: "An ancient dragon that breathes freshly baked cookies." },
+  { name: "Cosmic Oven", icon: "🌠", base: 97656250000000000000000000, cps: 18000000000000, count: 0, unlock: () => totalCookies >= 97656250000000000000000000, description: "Uses the heat of dying stars to bake cookies." },
+  { name: "Multiverse Bakery", icon: "🪐", base: 4882812500000000000000000000, cps: 120000000000000, count: 0, unlock: () => totalCookies >= 4882812500000000000000000000, description: "Runs a bakery in every universe at once." }
 ];
 
 const upgrades = [
-  // The first seven entries stay in their original order for save compatibility.
+  // Original upgrades stay in their original order for save compatibility.
   { name: "Better Fingers", description: "Double your clicking power.", cost: 250, bought: false, effect: () => clickPower *= 2 },
   { name: "Grandma Training", description: "Double Grandma production.", cost: 1000, bought: false, effect: () => buildings[1].cps *= 2 },
   { name: "Faster Farming", description: "Double Farm production.", cost: 5000, bought: false, effect: () => buildings[2].cps *= 2 },
@@ -191,7 +207,33 @@ const upgrades = [
   { name: "Cookie Press", description: "Multiply your clicking power by 5.", cost: 2500000, bought: false, unlock: () => totalCookies >= 1000000, effect: () => clickPower *= 5 },
   { name: "Sugar Rush", description: "Increase all building production by 50%.", cost: 50000000, bought: false, unlock: () => totalCookies >= 10000000, effect: () => buildings.forEach(b => b.cps *= 1.5) },
   { name: "Industrial Revolution", description: "Double all building production.", cost: 250000000, bought: false, unlock: () => buildings.reduce((sum, b) => sum + b.count, 0) >= 100, effect: () => buildings.forEach(b => b.cps *= 2) },
-  { name: "The Cookie Multiverse", description: "Triple all building production.", cost: 5000000000, bought: false, unlock: () => totalCookies >= 1000000000, effect: () => buildings.forEach(b => b.cps *= 3) }
+  { name: "The Cookie Multiverse", description: "Triple all building production.", cost: 5000000000, bought: false, unlock: () => totalCookies >= 1000000000, effect: () => buildings.forEach(b => b.cps *= 3) },
+
+  // New advanced-building upgrades.
+  { name: "Portal Stabilizers", description: "Double Cookie Portal production.", cost: 25000000000, bought: false, unlock: () => buildings[9].count >= 10, effect: () => buildings[9].cps *= 2 },
+  { name: "Portal Network", description: "Double Cookie Portal production again.", cost: 500000000000, bought: false, unlock: () => buildings[9].count >= 25, effect: () => buildings[9].cps *= 2 },
+  { name: "Temporal Dough", description: "Double Time Machine production.", cost: 1250000000000, bought: false, unlock: () => buildings[10].count >= 10, effect: () => buildings[10].cps *= 2 },
+  { name: "Paradox Pastry", description: "Double Time Machine production again.", cost: 25000000000000, bought: false, unlock: () => buildings[10].count >= 25, effect: () => buildings[10].cps *= 2 },
+  { name: "Antimatter Batter", description: "Double Antimatter Condenser production.", cost: 62500000000000, bought: false, unlock: () => buildings[11].count >= 10, effect: () => buildings[11].cps *= 2 },
+  { name: "Dark Matter Dough", description: "Double Antimatter Condenser production again.", cost: 1250000000000000, bought: false, unlock: () => buildings[11].count >= 25, effect: () => buildings[11].cps *= 2 },
+  { name: "Rainbow Refraction", description: "Double Prism production.", cost: 3125000000000000, bought: false, unlock: () => buildings[12].count >= 10, effect: () => buildings[12].cps *= 2 },
+  { name: "Spectrum Splitter", description: "Double Prism production again.", cost: 62500000000000000, bought: false, unlock: () => buildings[12].count >= 25, effect: () => buildings[12].cps *= 2 },
+  { name: "Lucky Dough", description: "Double Chancemaker production.", cost: 156250000000000000, bought: false, unlock: () => buildings[13].count >= 10, effect: () => buildings[13].cps *= 2 },
+  { name: "Fortune Cookies", description: "Double Chancemaker production again.", cost: 3125000000000000000, bought: false, unlock: () => buildings[13].count >= 25, effect: () => buildings[13].cps *= 2 },
+  { name: "Recursive Recipes", description: "Double Fractal Engine production.", cost: 7812500000000000000, bought: false, unlock: () => buildings[14].count >= 10, effect: () => buildings[14].cps *= 2 },
+  { name: "Infinite Layers", description: "Double Fractal Engine production again.", cost: 156250000000000000000, bought: false, unlock: () => buildings[14].count >= 25, effect: () => buildings[14].cps *= 2 },
+  { name: "Compiled Cookies", description: "Double JavaScript Console production.", cost: 390625000000000000000, bought: false, unlock: () => buildings[15].count >= 10, effect: () => buildings[15].cps *= 2 },
+  { name: "Cookie Algorithm", description: "Double JavaScript Console production again.", cost: 7812500000000000000000, bought: false, unlock: () => buildings[15].count >= 25, effect: () => buildings[15].cps *= 2 },
+  { name: "Parallel Bakeries", description: "Double Idleverse production.", cost: 19531250000000000000000, bought: false, unlock: () => buildings[16].count >= 10, effect: () => buildings[16].cps *= 2 },
+  { name: "Infinite Idle", description: "Double Idleverse production again.", cost: 390625000000000000000000, bought: false, unlock: () => buildings[16].count >= 25, effect: () => buildings[16].cps *= 2 },
+  { name: "Neural Dough", description: "Double Cortex Baker production.", cost: 976562500000000000000000, bought: false, unlock: () => buildings[17].count >= 10, effect: () => buildings[17].cps *= 2 },
+  { name: "Brainstorm Bakery", description: "Double Cortex Baker production again.", cost: 19531250000000000000000000, bought: false, unlock: () => buildings[17].count >= 25, effect: () => buildings[17].cps *= 2 },
+  { name: "Dragon Training", description: "Double Cookie Dragon production.", cost: 48828125000000000000000000, bought: false, unlock: () => buildings[18].count >= 10, effect: () => buildings[18].cps *= 2 },
+  { name: "Elder Dragon", description: "Double Cookie Dragon production again.", cost: 976562500000000000000000000, bought: false, unlock: () => buildings[18].count >= 25, effect: () => buildings[18].cps *= 2 },
+  { name: "Stellar Heat", description: "Double Cosmic Oven production.", cost: 2441406250000000000000000000, bought: false, unlock: () => buildings[19].count >= 10, effect: () => buildings[19].cps *= 2 },
+  { name: "Supernova Baking", description: "Double Cosmic Oven production again.", cost: 48828125000000000000000000000, bought: false, unlock: () => buildings[19].count >= 25, effect: () => buildings[19].cps *= 2 },
+  { name: "Everywhere Bakery", description: "Double Multiverse Bakery production.", cost: 122070312500000000000000000000, bought: false, unlock: () => buildings[20].count >= 10, effect: () => buildings[20].cps *= 2 },
+  { name: "Omniversal Oven", description: "Double Multiverse Bakery production again.", cost: 2441406250000000000000000000000, bought: false, unlock: () => buildings[20].count >= 25, effect: () => buildings[20].cps *= 2 }
 ];
 
 const achievements = [
@@ -200,12 +242,17 @@ const achievements = [
   { name: "Cookie Fanatic", description: "Earn 1,000 cookies.", check: () => totalCookies >= 1000 },
   { name: "Cookie Millionaire", description: "Earn 1 million cookies.", check: () => totalCookies >= 1000000 },
   { name: "Cookie Billionaire", description: "Earn 1 billion cookies.", check: () => totalCookies >= 1000000000 },
-  { name: "Big Business", description: "Own 25 buildings.", check: () => buildings.reduce((a,b) => a+b.count, 0) >= 25 }
+  { name: "Big Business", description: "Own 25 buildings.", check: () => buildings.reduce((a,b) => a+b.count, 0) >= 25 },
+  { name: "Portal Pioneer", description: "Buy your first Cookie Portal.", check: () => buildings[9].count >= 1 },
+  { name: "Time Traveler", description: "Buy your first Time Machine.", check: () => buildings[10].count >= 1 },
+  { name: "Beyond the Stars", description: "Buy your first Cookie Planet.", check: () => buildings[8].count >= 1 },
+  { name: "Dragon Keeper", description: "Buy your first Cookie Dragon.", check: () => buildings[18].count >= 1 },
+  { name: "Multiverse Mogul", description: "Buy your first Multiverse Bakery.", check: () => buildings[20].count >= 1 }
 ];
 
 function format(n) {
   if (n < 1000) return Number(n.toFixed(1)).toLocaleString();
-  const units = ["K", "M", "B", "T", "Qa", "Qi"];
+  const units = ["K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td"];
   let i = -1;
   while (n >= 1000 && i < units.length - 1) {
     n /= 1000;
@@ -274,12 +321,16 @@ function buySpecial(index) {
 function renderBuildings() {
   const container = document.getElementById("buildings");
   container.innerHTML = "";
+
   buildings.forEach((b, i) => {
+    if (b.unlock && !b.unlock()) return;
+
     const cost = buildingCost(b);
     const div = document.createElement("div");
     div.className = "item";
     div.innerHTML = `
       <h3>${b.icon} ${b.name}</h3>
+      ${b.description ? `<p>${b.description}</p>` : ""}
       <p>Owned: ${b.count}</p>
       <p>Produces: ${format(b.cps)} cookies/sec each</p>
       <p>Cost: ${format(cost)} cookies</p>
@@ -287,6 +338,14 @@ function renderBuildings() {
     `;
     container.appendChild(div);
   });
+
+  const nextLocked = buildings.find(b => b.unlock && !b.unlock());
+  if (nextLocked) {
+    const hint = document.createElement("div");
+    hint.className = "small-note";
+    hint.textContent = "Keep baking to discover more buildings! Next: " + nextLocked.name;
+    container.appendChild(hint);
+  }
 }
 
 function renderUpgrades() {
@@ -463,6 +522,7 @@ function submitScore() {
   scores.splice(10);
   localStorage.setItem("cookieEmpireScores", JSON.stringify(scores));
   renderLeaderboard();
+  document.getElementById("scoreStatus").textContent = "Score submitted!";
 }
 
 function renderLeaderboard() {
